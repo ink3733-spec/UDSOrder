@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>UDS Order - ยินดีต้อนรับ</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+
+    <style>
+        .login-screen {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .login-content {
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+        }
+
+        .app-logo {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 5px;
+            letter-spacing: -2px;
+            animation: glowPulse 2s infinite ease-in-out;
+        }
+
+        .app-logo span {
+            color: white;
+        }
+
+        .login-card {
+            margin-top: 40px;
+            padding: 40px;
+        }
+
+        .role-switch {
+            display: flex;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 6px;
+            border-radius: 18px;
+            margin-bottom: 35px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .role-btn {
+            flex: 1;
+            padding: 14px;
+            border-radius: 14px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .role-btn.active {
+            background: var(--primary);
+            color: var(--secondary);
+            box-shadow: 0 4px 15px var(--primary-glow);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="login-screen">
+        <div class="login-content animate-fade-in">
+            <h1 class="app-logo">UDS<span>ORDER</span></h1>
+            <p style="color: var(--text-muted); font-weight: 300;">Premium Drink Ordering System</p>
+
+            <div class="glass-card login-card">
+                <div class="role-switch" id="roleSwitch">
+                    <button class="role-btn active" onclick="setRole('customer')">ลูกค้า (Customer)</button>
+                    <button class="role-btn" onclick="setRole('admin')">ร้านค้า (Admin)</button>
+                </div>
+
+                <div class="input-group">
+                    <label>ชื่อผู้ใช้งาน (Name)</label>
+                    <input type="text" id="nameInput" placeholder="ระบุชื่อของคุณ">
+                </div>
+
+                <div class="input-group">
+                    <label id="inputLabel">รหัสเข้าใช้งาน (PIN)</label>
+                    <input type="password" id="pinInput" placeholder="••••" maxlength="4" inputmode="numeric">
+                </div>
+
+                <button class="btn btn-primary" style="width: 100%; height: 60px;" onclick="handleLogin()">
+                    เข้าสู่ระบบ
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 12h14M12 5l7 7-7 7" />
+                    </svg>
+                </button>
+
+                <p id="errorMsg" style="color: #ff5252; margin-top: 15px; font-size: 0.9rem; display: none;">
+                    รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่</p>
+
+                <div style="margin-top: 25px;">
+                    <button class="btn btn-link" onclick="showChangePinModal()"
+                        style="background: none; border: none; color: var(--text-muted); font-size: 0.85rem; text-decoration: underline; cursor: pointer;">
+                        เปลี่ยนรหัส PIN (Change PIN)
+                    </button>
+                </div>
+            </div>
+
+            <p style="margin-top: 40px; font-size: 0.8rem; color: var(--accent);">Version 1.0.0 • Designed for UDS</p>
+        </div>
+    </div>
+
+    <div id="changePinModal" class="modal" style="display: none;">
+        <div class="glass-card login-card animate-fade-in" style="width: 90%; max-width: 400px; padding: 30px;">
+            <h2 style="margin-bottom: 25px; font-size: 1.5rem; color: var(--primary);">เปลี่ยนรหัส PIN</h2>
+
+            <div class="role-switch" style="margin-bottom: 25px;">
+                <button class="role-btn active cp-role-btn" onclick="setCPRole('customer', this)">ลูกค้า</button>
+                <button class="role-btn cp-role-btn" onclick="setCPRole('admin', this)">ร้านค้า</button>
+            </div>
+
+            <div class="input-group">
+                <label>ชื่อผู้ใช้งาน (Name)</label>
+                <input type="text" id="cpName" placeholder="ระบุชื่อของคุณที่ลงทะเบียนไว้">
+            </div>
+
+            <div class="input-group">
+                <label>รหัส PIN เดิม</label>
+                <input type="password" id="cpOldPin" placeholder="••••" maxlength="4" inputmode="numeric">
+            </div>
+
+            <div class="input-group" style="margin-bottom: 15px;">
+                <label>รหัส PIN ใหม่</label>
+                <input type="password" id="cpNewPin" placeholder="••••" maxlength="4" inputmode="numeric">
+            </div>
+
+            <div class="input-group">
+                <label>ยืนยันรหัส PIN ใหม่</label>
+                <input type="password" id="cpConfirmPin" placeholder="••••" maxlength="4" inputmode="numeric">
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 20px;">
+                <button id="cpSubmitBtn" class="btn btn-primary" style="width: 100%; height: 50px;"
+                    onclick="handleChangePin()">
+                    ยืนยันการเปลี่ยน PIN
+                </button>
+                <button class="btn btn-outline" style="width: 100%; height: 50px;" onclick="closeChangePinModal()">
+                    ยกเลิก
+                </button>
+            </div>
+
+            <p id="cpError" style="color: #ff5252; margin-top: 15px; font-size: 0.85rem; display: none;"></p>
+            <p id="cpSuccess" style="color: #00E676; margin-top: 15px; font-size: 0.85rem; display: none;"></p>
+        </div>
+    </div>
+
+    <script type="module">
+        import firebaseConfig from './assets/js/firebase-config.js';
+
+        // Initialize Firebase
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.database();
+
+        let currentRole = 'customer';
+        let cpRole = 'customer';
+
+        window.setRole = (role) => {
+            currentRole = role;
+            const buttons = document.querySelectorAll('#roleSwitch .role-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            document.getElementById('inputLabel').innerText = role === 'admin' ? 'รหัสแอดมิน (Admin Code)' : 'รหัสลูกค้า (Customer Code)';
+            document.getElementById('errorMsg').style.display = 'none';
+        }
+
+        window.handleLogin = () => {
+            const name = document.getElementById('nameInput').value.trim();
+            const pin = document.getElementById('pinInput').value;
+            const error = document.getElementById('errorMsg');
+
+            if (!name || !pin) {
+                showError("กรุณากรอกชื่อและรหัส PIN ให้ครบถ้วน");
+                return;
+            }
+
+            const loginBtn = document.querySelector('.btn-primary');
+            const originalBtn = loginBtn.innerHTML;
+            loginBtn.innerHTML = 'กำลังตรวจสอบ...';
+            loginBtn.disabled = true;
+
+            // Find user by Name
+            db.ref('users').orderByChild('name').equalTo(name).once('value', (snapshot) => {
+                const users = snapshot.val();
+
+                if (users) {
+                    let userFound = null;
+                    let userUid = null;
+
+                    for (const uid in users) {
+                        if (users[uid].pin === pin && users[uid].role === currentRole) {
+                            userFound = users[uid];
+                            userUid = uid;
+                            break;
+                        }
+                    }
+
+                    if (userFound) {
+                        sessionStorage.setItem('role', userFound.role);
+                        sessionStorage.setItem('uds_user_uid', userUid);
+                        sessionStorage.setItem('uds_user_name', userFound.name);
+                        sessionStorage.setItem('uds_user_avatar', userFound.avatar || '');
+                        localStorage.setItem('uds_saved_pin', pin);
+
+                        window.location.href = userFound.role === 'admin' ? 'admin.html' : 'customer.html';
+                    } else {
+                        showError("ข้อมูลเข้าสู่ระบบไม่ถูกต้อง (ชื่อหรือ PIN ผิด)");
+                    }
+                } else {
+                    showError("ไม่พบชื่อผู้ใช้งานนี้ในระบบ");
+                }
+            }).catch(err => {
+                console.error(err);
+                showError("ข้อผิดพลาดในการเชื่อมต่อ Database");
+            });
+
+            function showError(msg) {
+                error.innerText = msg;
+                error.style.display = 'block';
+                loginBtn.innerHTML = originalBtn;
+                loginBtn.disabled = false;
+                document.getElementById('pinInput').value = '';
+                document.getElementById('pinInput').focus();
+            }
+        }
+
+        // --- Change PIN Functionality ---
+        window.showChangePinModal = () => {
+            document.getElementById('changePinModal').style.display = 'flex';
+            document.getElementById('cpError').style.display = 'none';
+            document.getElementById('cpSuccess').style.display = 'none';
+        }
+
+        window.closeChangePinModal = () => {
+            document.getElementById('changePinModal').style.display = 'none';
+        }
+
+        window.setCPRole = (role, btn) => {
+            cpRole = role;
+            document.querySelectorAll('.cp-role-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        window.handleChangePin = () => {
+            const name = document.getElementById('cpName').value.trim();
+            const oldPin = document.getElementById('cpOldPin').value;
+            const newPin = document.getElementById('cpNewPin').value;
+            const confirmPin = document.getElementById('cpConfirmPin').value;
+
+            const errorEl = document.getElementById('cpError');
+            const successEl = document.getElementById('cpSuccess');
+            const submitBtn = document.getElementById('cpSubmitBtn');
+
+            errorEl.style.display = 'none';
+            successEl.style.display = 'none';
+
+            if (!name || !oldPin || !newPin || !confirmPin) {
+                errorEl.innerText = "กรุณากรอกข้อมูลให้ครบถ้วน";
+                errorEl.style.display = 'block';
+                return;
+            }
+
+            if (newPin !== confirmPin) {
+                errorEl.innerText = "รหัส PIN ใหม่ไม่ตรงกัน";
+                errorEl.style.display = 'block';
+                return;
+            }
+
+            if (newPin.length !== 4) {
+                errorEl.innerText = "รหัส PIN ต้องมี 4 หลัก";
+                errorEl.style.display = 'block';
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerText = "กำลังดำเนินการ...";
+
+            // Find user by name
+            db.ref('users').orderByChild('name').equalTo(name).once('value', (snapshot) => {
+                const users = snapshot.val();
+                let userFound = false;
+                let userUid = null;
+
+                if (users) {
+                    for (const uid in users) {
+                        if (users[uid].role === cpRole && users[uid].pin === oldPin) {
+                            userFound = true;
+                            userUid = uid;
+                            break;
+                        }
+                    }
+                }
+
+                if (userFound) {
+                    // Update PIN
+                    db.ref(`users/${userUid}/pin`).set(newPin)
+                        .then(() => {
+                            successEl.innerText = "เปลี่ยนรหัส PIN สำเร็จแล้ว!";
+                            successEl.style.display = 'block';
+                            setTimeout(() => {
+                                closeChangePinModal();
+                                // Clear fields
+                                document.getElementById('cpName').value = '';
+                                document.getElementById('cpOldPin').value = '';
+                                document.getElementById('cpNewPin').value = '';
+                                document.getElementById('cpConfirmPin').value = '';
+                            }, 2000);
+                        })
+                        .catch(err => {
+                            errorEl.innerText = "เกิดข้อผิดพลาดในการบันทึกข้อมูล";
+                            errorEl.style.display = 'block';
+                        })
+                        .finally(() => {
+                            submitBtn.disabled = false;
+                            submitBtn.innerText = "ยืนยันการเปลี่ยน PIN";
+                        });
+                } else {
+                    errorEl.innerText = "ข้อมูลไม่ถูกต้อง (ชื่อหรือรหัสเดิมผิด)";
+                    errorEl.style.display = 'block';
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = "ยืนยันการเปลี่ยน PIN";
+                }
+            }).catch(err => {
+                errorEl.innerText = "ข้อผิดพลาดในการเชื่อมต่อ Database";
+                errorEl.style.display = 'block';
+                submitBtn.disabled = false;
+                submitBtn.innerText = "ยืนยันการเปลี่ยน PIN";
+            });
+        }
+    </script>
+
+</body>
+
+</html>

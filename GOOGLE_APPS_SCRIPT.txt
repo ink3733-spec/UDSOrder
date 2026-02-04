@@ -1,0 +1,156 @@
+function doGet(e) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName("Users");
+    if (!sheet) return createResponse({error: "Sheet 'Users' not found"});
+    
+    var data = sheet.getDataRange().getValues();
+    if (data.length <= 1) return createResponse([]);
+    
+    var headers = data[0];
+    var users = [];
+    for (var i = 1; i < data.length; i++) {
+        var user = {};
+        for (var j = 0; j < headers.length; j++) {
+            var key = headers[j].toString().toLowerCase().replace(" url", "").trim();
+            user[key] = data[i][j];
+        }
+        users.push(user);
+    }
+    return createResponse(users);
+  } catch (err) {
+    return createResponse({error: err.toString()});
+  }
+}
+
+function doPost(e) {
+  try {
+    var postData = JSON.parse(e.postData.contents);
+    var action = postData.action;
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    
+    // 1. Handle File Upload (No explicit action, but has base64)
+    if (postData.base64) {
+      return handleFileUpload(postData);
+    }
+
+    var sheet = ss.getSheetByName("Users") || ss.insertSheet("Users");
+    if (sheet.getLastRow() === 0) {
+      sheet.getRange(1, 1, 1, 5).setValues([["UID", "Name", "Role", "PIN", "Avatar URL"]]);
+    }
+
+    if (action === 'export_all') {
+      if (sheet.getLastRow() > 1) {
+        sheet.getRange(2, 1, sheet.getLastRow() - 1, 5).clearContent();
+      }
+      var rows = postData.users.map(function(u) {
+        return [u.uid, u.name, u.role, u.pin, u.avatar];
+      });
+      if (rows.length > 0) {
+        sheet.getRange(2, 1, rows.length, 5).setValues(rows);
+      }
+      return createResponse({success: true, status: "success"});
+    }
+    
+    if (action === 'update_user') {
+      var name = postData.name;
+      var data = sheet.getDataRange().getValues();
+      for (var i = 1; i < data.length; i++) {
+        if (data[i][1] === name) {
+          if (postData.newName) sheet.getRange(i + 1, 2).setValue(postData.newName);
+          if (postData.avatar) sheet.getRange(i + 1, 5).setValue(postData.avatar);
+          if (postData.pin) sheet.getRange(i + 1, 4).setValue(postData.pin);
+          return createResponse({success: true, status: "success"});
+        }
+      }
+    }
+    
+    return createResponse({status: "error", message: "Action not completed"});
+  } catch (err) {
+    return createResponse({status: "error", message: err.toString()});
+  }
+}
+
+function handleFileUpload(data) {
+  try {
+    var folderName = "UDS รูป";
+    var parentFolder;
+    var folders = DriveApp.getFoldersByName(folderName);
+    
+    if (folders.hasNext()) {
+      parentFolder = folders.next();
+    } else {
+      parentFolder = DriveApp.createFolder(folderName);
+    }
+    
+    var subFolderName = data.category || "others";
+    var targetFolder;
+    var subFolders = parentFolder.getFoldersByName(subFolderName);
+    
+    if (subFolders.hasNext()) {
+      targetFolder = subFolders.next();
+    } else {
+      targetFolder = parentFolder.createFolder(subFolderName);
+    }
+    
+    // Delete old file if provided
+    if (data.deleteFileId) {
+      try {
+        var oldFile = DriveApp.getFileById(data.deleteFileId);
+        oldFile.setTrashed(true);
+      } catch (e) {
+        console.log("Delete failed: " + e.toString());
+      }
+    }
+    
+    // Auto Cleanup Slips (Requirement 3: if 100 files, delete 50 oldest)
+    if (subFolderName === "slips") {
+      cleanupOldFiles(targetFolder, 100, 50);
+    }
+    
+    var decoded = Utilities.base64Decode(data.base64);
+    var blob = Utilities.newBlob(decoded, data.type, data.name);
+    var file = targetFolder.createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    
+    return createResponse({
+      success: true,
+      url: "https://drive.google.com/uc?export=view&id=" + file.getId()
+    });
+  } catch (err) {
+    return createResponse({success: false, error: err.toString()});
+  }
+}
+
+function cleanupOldFiles(folder, maxFiles, deleteCount) {
+  var files = [];
+  var fileIterator = folder.getFiles();
+  while (fileIterator.hasNext()) {
+    var file = fileIterator.next();
+    files.push({
+      id: file.getId(),
+      date: file.getDateCreated()
+    });
+  }
+  
+  if (files.length >= maxFiles) {
+    // Sort by date (oldest first)
+    files.sort(function(a, b) {
+      return a.date.getTime() - b.date.getTime();
+    });
+    
+    // Delete first N files
+    for (var i = 0; i < deleteCount && i < files.length; i++) {
+      try {
+        DriveApp.getFileById(files[i].id).setTrashed(true);
+      } catch (e) {
+        console.log("Cleanup delete failed: " + e.toString());
+      }
+    }
+  }
+}
+
+function createResponse(data) {
+  return ContentService.createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
+}

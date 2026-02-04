@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>UDS Order - ยินดีต้อนรับ</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="assets/js/loader.js"></script>
+
+    <!-- PWA Meta Tags -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#FFD700">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="UDS Order">
+    <link rel="apple-touch-icon" href="assets/img/icon-192.png">
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+
+    <style>
+        :root {
+            --login-primary: #FFD700;
+            --login-gradient: linear-gradient(135deg, #1a1a1a 0%, #000000 100%);
+            --login-bg: #000000;
+        }
+
+        body.light-theme {
+            --login-primary: #2196F3;
+            --login-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --login-bg: #f8fafc;
+        }
+
+        body {
+            background-color: var(--login-bg);
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .login-container {
+            display: flex;
+            min-height: 100vh;
+            width: 100%;
+        }
+
+        .login-side {
+            display: none;
+            flex: 1;
+            background: var(--login-gradient);
+            color: white;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        @media (min-width: 992px) {
+            .login-side {
+                display: flex;
+            }
+        }
+
+        .login-side::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 40%;
+            top: -150%;
+            left: -50%;
+            animation: wave 15s infinite linear;
+        }
+
+        @keyframes wave {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .login-side h1 {
+            font-size: 4rem;
+            font-weight: 800;
+            margin: 0;
+            z-index: 1;
+            text-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .login-side h1 span {
+            color: #FFD700;
+        }
+
+        .login-side p {
+            font-size: 1.25rem;
+            opacity: 0.9;
+            z-index: 1;
+        }
+
+        .login-form-side {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            background: #121212;
+            color: white;
+            transition: var(--transition);
+        }
+
+        body.light-theme .login-form-side {
+            background: white;
+            color: #1c1e21;
+        }
+
+        .login-box {
+            width: 100%;
+            max-width: 400px;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .login-box h2 {
+            font-size: 2.5rem;
+            color: var(--login-primary);
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .login-box p.subtext {
+            color: #64748b;
+            margin-bottom: 35px;
+            font-size: 1rem;
+        }
+
+        .input-group {
+            margin-bottom: 24px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #888;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        body.light-theme .input-group label {
+            color: #475569;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 16px 20px;
+            border-radius: 50px;
+            border: 2px solid #e2e8f0;
+            background: #f8fafc;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+            color: #000000 !important;
+            /* Force black for clarity */
+        }
+
+        .input-group input::placeholder {
+            color: #94a3b8;
+            opacity: 1;
+            /* Crimson/Brave workaround */
+        }
+
+        .input-group input:focus {
+            outline: none;
+            background: white;
+            border-color: var(--login-primary);
+            box-shadow: 0 0 0 4px rgba(33, 150, 243, 0.1);
+        }
+
+        .role-selector {
+            display: flex;
+            background: #f1f5f9;
+            padding: 6px;
+            border-radius: 50px;
+            margin-bottom: 30px;
+        }
+
+        .role-btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 50px;
+            border: none;
+            background: transparent;
+            color: #64748b;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .role-btn.active {
+            background: white;
+            color: var(--login-primary);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 18px;
+            border-radius: 50px;
+            border: none;
+            background: var(--login-gradient);
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(33, 150, 243, 0.3);
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-login:active {
+            transform: scale(0.98);
+        }
+
+        .error-msg {
+            color: #ef4444;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            text-align: center;
+            font-weight: 500;
+            display: none;
+        }
+
+        .footer-links {
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .footer-links a {
+            color: #64748b;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: color 0.2s;
+        }
+
+        .footer-links a:hover {
+            color: var(--login-primary);
+        }
+
+        /* Responsive Logo for Mobile */
+        .mobile-logo-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        @media (min-width: 992px) {
+            .mobile-logo-header {
+                display: none;
+            }
+        }
+
+        .mobile-logo {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: var(--login-gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 0;
+        }
+
+        .mobile-logo span {
+            color: #FFD700;
+            -webkit-text-fill-color: #FFD700;
+        }
+
+        /* Modal Style */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 30px;
+            width: 90%;
+            max-width: 450px;
+            position: relative;
+        }
+
+        /* Splash Screen */
+        .splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: var(--login-gradient);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            transition: opacity 0.8s ease, visibility 0.8s;
+        }
+
+        .splash-screen.fade-out {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .splash-logo {
+            font-size: 4rem;
+            font-weight: 900;
+            color: white;
+            letter-spacing: -2px;
+            animation: splashPop 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .splash-logo span {
+            color: #FFD700;
+        }
+
+        @keyframes splashPop {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .theme-toggle-login {
+            position: fixed;
+            top: 25px;
+            right: 25px;
+            width: 45px;
+            height: 45px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10001;
+            color: white;
+            font-size: 1.2rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        .theme-toggle-login:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .theme-toggle-login:active {
+            transform: scale(0.95);
+        }
+
+        body.light-theme .theme-toggle-login {
+            background: rgba(0, 176, 255, 0.1);
+            border-color: rgba(0, 176, 255, 0.2);
+            color: var(--login-primary);
+        }
+
+        body.light-theme .login-box input {
+            background: #f8fafc;
+            border-color: #e2e8f0;
+            color: #000;
+        }
+
+        body:not(.light-theme) .login-box input {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(255, 255, 255, 0.1);
+            color: white !important;
+        }
+
+        body.light-theme .role-selector {
+            background: #f1f5f9;
+        }
+
+        body:not(.light-theme) .role-selector {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        body.light-theme .role-btn.active {
+            background: white;
+            color: var(--login-primary);
+        }
+
+        body:not(.light-theme) .role-btn.active {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--login-primary);
+        }
+
+        body.light-theme .modal-content {
+            background: white;
+            color: #1c1e21;
+        }
+
+        body:not(.light-theme) .modal-content {
+            background: #121212;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Splash Screen -->
+    <div id="splashScreen" class="splash-screen">
+        <div class="splash-logo">UDS <span>Order</span></div>
+        <div style="margin-top: 20px;">
+            <div class="cooking-container" style="transform: scale(0.8);">
+                <div class="steam"></div>
+                <div class="steam"></div>
+                <div class="steam"></div>
+                <div class="pan"></div>
+                <div class="food"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Theme Toggle -->
+    <div class="theme-toggle-login" id="themeToggle" onclick="toggleDarkMode()">
+        <i class="fa-solid fa-moon"></i>
+    </div>
+
+    <div class="login-container">
+        <div class="login-side">
+            <h1>UDS <span>Order</span></h1>
+            <p>Premium Drink Ordering System</p>
+        </div>
+
+        <div class="login-form-side">
+            <div class="login-box">
+                <div class="mobile-logo-header">
+                    <h1 class="mobile-logo">UDS <span>Order</span></h1>
+                </div>
+
+                <h2>ยินดีต้อนรับ</h2>
+                <p class="subtext">เข้าสู่ระบบเพื่อจัดการออเดอร์ของคุณ</p>
+
+                <div class="role-selector" id="roleSwitch">
+                    <button class="role-btn active" onclick="setRole('customer')">ลูกค้า (Customer)</button>
+                    <button class="role-btn" onclick="setRole('admin')">ร้านค้า (Admin)</button>
+                </div>
+
+                <div class="input-group">
+                    <label>ชื่อผู้ใช้งาน (Name)</label>
+                    <input type="text" id="nameInput" placeholder="ระบุชื่อของคุณ">
+                </div>
+
+                <div class="input-group">
+                    <label id="inputLabel">รหัสเข้าใช้งาน (PIN)</label>
+                    <input type="password" id="pinInput" placeholder="" maxlength="4" inputmode="numeric">
+                </div>
+
+                <button class="btn-login" onclick="handleLogin()">
+                    เข้าสู่ระบบ
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 12h14M12 5l7 7-7 7" />
+                    </svg>
+                </button>
+
+                <p id="errorMsg" class="error-msg">รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่</p>
+
+                <div class="footer-links">
+                    <a href="javascript:void(0)" onclick="showChangePinModal()">เปลี่ยนรหัส PIN (Change PIN)</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Change PIN Modal -->
+    <div id="changePinModal" class="modal" style="display: none;">
+        <div class="modal-content animate-fade-in">
+            <h2 style="color: var(--login-primary); margin-top: 0; margin-bottom: 25px;">เปลี่ยนรหัส PIN</h2>
+
+            <div class="role-selector" style="margin-bottom: 25px;">
+                <button class="role-btn active cp-role-btn" onclick="setCPRole('customer', this)">ลูกค้า</button>
+                <button class="role-btn cp-role-btn" onclick="setCPRole('admin', this)">ร้านค้า</button>
+            </div>
+
+            <div class="input-group">
+                <label>ชื่อผู้ใช้งาน (Name)</label>
+                <input type="text" id="cpName" placeholder="ระบุชื่อที่ลงทะเบียนไว้">
+            </div>
+
+            <div class="input-group">
+                <label>รหัส PIN เดิม</label>
+                <input type="password" id="cpOldPin" placeholder="" maxlength="4" inputmode="numeric">
+            </div>
+
+            <div class="input-group">
+                <label>รหัส PIN ใหม่</label>
+                <input type="password" id="cpNewPin" placeholder="" maxlength="4" inputmode="numeric">
+            </div>
+
+            <div class="input-group">
+                <label>ยืนยันรหัส PIN ใหม่</label>
+                <input type="password" id="cpConfirmPin" placeholder="" maxlength="4" inputmode="numeric">
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 30px;">
+                <button id="cpSubmitBtn" class="btn-login" style="margin-top:0;" onclick="handleChangePin()">
+                    ยืนยัน
+                </button>
+                <button class="btn-login" style="margin-top:0; background: #cbd5e1; box-shadow: none;"
+                    onclick="closeChangePinModal()">
+                    ยกเลิก
+                </button>
+            </div>
+
+            <p id="cpError" class="error-msg"></p>
+            <p id="cpSuccess"
+                style="color: #10b981; margin-top: 15px; font-size: 0.9rem; text-align: center; font-weight: 500; display: none;">
+            </p>
+        </div>
+    </div>
+
+    <script type="module">
+        import firebaseConfig from './assets/js/firebase-config.js';
+
+        // Initialize Firebase
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.database();
+
+        let currentRole = 'customer';
+        let cpRole = 'customer';
+
+        // Splash Screen Logic
+        window.addEventListener('load', () => {
+            const savedTheme = localStorage.getItem('uds_theme') || 'dark';
+            if (savedTheme === 'light') {
+                document.body.classList.add('light-theme');
+            }
+            updateThemeIcon();
+
+            setTimeout(() => {
+                const splash = document.getElementById('splashScreen');
+                splash.classList.add('fade-out');
+            }, 1800);
+        });
+
+        window.toggleDarkMode = () => {
+            document.body.classList.toggle('light-theme');
+            const isLight = document.body.classList.contains('light-theme');
+            localStorage.setItem('uds_theme', isLight ? 'light' : 'dark');
+            updateThemeIcon();
+        };
+
+        window.updateThemeIcon = () => {
+            const icon = document.querySelector('#themeToggle i');
+            if (icon) {
+                if (document.body.classList.contains('light-theme')) {
+                    icon.className = 'fa-solid fa-sun';
+                } else {
+                    icon.className = 'fa-solid fa-moon';
+                }
+            }
+        };
+
+        window.setRole = (role) => {
+            currentRole = role;
+            const buttons = document.querySelectorAll('#roleSwitch .role-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+            document.getElementById('inputLabel').innerText = role === 'admin' ? 'รหัสแอดมิน (Admin Code)' : 'รหัสลูกค้า (Customer Code)';
+            document.getElementById('errorMsg').style.display = 'none';
+        }
+
+        window.handleLogin = async () => {
+            const name = document.getElementById('nameInput').value.trim();
+            const pin = document.getElementById('pinInput').value;
+            const error = document.getElementById('errorMsg');
+
+            if (!name || !pin) {
+                showError("กรุณากรอกชื่อและรหัส PIN ให้ครบถ้วน");
+                return;
+            }
+
+            const loginBtn = document.querySelector('.btn-login');
+            const originalBtn = loginBtn.innerHTML;
+            loginBtn.innerHTML = 'กำลังตรวจสอบ...';
+            loginBtn.disabled = true;
+            window.showLoader();
+
+            let scriptUrl = localStorage.getItem('uds_google_script_url');
+            if (!scriptUrl) {
+                // Try to get from settings if possible, but here we aren't logged in.
+                // Fallback to Firebase one last time or ask?
+                // For this migration, we must have the URL.
+                showError("กรุณาตั้งค่า Google Script URL ในหน้าแอดมินก่อน (หรือระบบกำลังอัปเกรด)");
+                return;
+            }
+
+            try {
+                const response = await fetch(`${scriptUrl}?action=get_user&name=${encodeURIComponent(name)}`);
+                const userFound = await response.json();
+
+                if (userFound && !userFound.error) {
+                    if (userFound.pin == pin && userFound.role === currentRole) {
+                        sessionStorage.setItem('role', userFound.role);
+                        sessionStorage.setItem('uds_user_uid', userFound.uid);
+                        sessionStorage.setItem('uds_user_name', userFound.name);
+                        sessionStorage.setItem('uds_user_avatar', userFound.avatar || '');
+                        localStorage.setItem('uds_saved_pin', pin);
+
+                        window.location.href = userFound.role === 'admin' ? 'admin.html' : 'customer.html';
+                    } else {
+                        showError("ข้อมูลเข้าสู่ระบบไม่ถูกต้อง (บทบาทหรือ PIN ผิด)");
+                    }
+                } else {
+                    // If customer and not found, potentially auto-register? 
+                    // But original app seemed to check if exists.
+                    showError("ไม่พบชื่อผู้ใช้งานนี้ในระบบ Sheets");
+                }
+            } catch (err) {
+                console.error(err);
+                showError("ข้อผิดพลาดในการเชื่อมต่อ Google Sheets");
+            }
+
+            function showError(msg) {
+                error.innerText = msg;
+                error.style.display = 'block';
+                window.hideLoader();
+                loginBtn.innerHTML = originalBtn;
+                loginBtn.disabled = false;
+                document.getElementById('pinInput').value = '';
+                document.getElementById('pinInput').focus();
+            }
+        }
+
+        // --- Change PIN Functionality ---
+        window.showChangePinModal = () => {
+            document.getElementById('changePinModal').style.display = 'flex';
+            document.getElementById('cpError').style.display = 'none';
+            document.getElementById('cpSuccess').style.display = 'none';
+        }
+
+        window.closeChangePinModal = () => {
+            document.getElementById('changePinModal').style.display = 'none';
+        }
+
+        window.setCPRole = (role, btn) => {
+            cpRole = role;
+            document.querySelectorAll('.cp-role-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        window.handleChangePin = async () => {
+            const name = document.getElementById('cpName').value.trim();
+            const oldPin = document.getElementById('cpOldPin').value;
+            const newPin = document.getElementById('cpNewPin').value;
+            const confirmPin = document.getElementById('cpConfirmPin').value;
+
+            const errorEl = document.getElementById('cpError');
+            const successEl = document.getElementById('cpSuccess');
+            const submitBtn = document.getElementById('cpSubmitBtn');
+
+            errorEl.style.display = 'none';
+            successEl.style.display = 'none';
+
+            if (!name || !oldPin || !newPin || !confirmPin) {
+                errorEl.innerText = "กรุณากรอกข้อมูลให้ครบถ้วน";
+                errorEl.style.display = 'block';
+                return;
+            }
+
+            if (newPin !== confirmPin) {
+                errorEl.innerText = "รหัส PIN ใหม่ไม่ตรงกัน";
+                errorEl.style.display = 'block';
+                return;
+            }
+
+            if (newPin.length !== 4) {
+                errorEl.innerText = "รหัส PIN ต้องมี 4 หลัก";
+                errorEl.style.display = 'block';
+                return;
+            }
+
+            let scriptUrl = localStorage.getItem('uds_google_script_url');
+            if (!scriptUrl) {
+                errorEl.innerText = "ยังไม่ได้ตั้งค่า Google Script URL";
+                errorEl.style.display = 'block';
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerText = "กำลังดำเนินการ...";
+
+            try {
+                // Verify old info first
+                const verifyRes = await fetch(`${scriptUrl}?action=get_user&name=${encodeURIComponent(name)}`);
+                const user = await verifyRes.json();
+
+                if (user && !user.error && user.role === cpRole && user.pin == oldPin) {
+                    // Update PIN
+                    const updateRes = await fetch(scriptUrl, {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            action: 'update_pin',
+                            name: name,
+                            pin: newPin
+                        })
+                    });
+
+                    successEl.innerText = "เปลี่ยนรหัส PIN ใน Sheets สำเร็จ!";
+                    successEl.style.display = 'block';
+                    setTimeout(() => {
+                        closeChangePinModal();
+                        document.getElementById('cpName').value = '';
+                        document.getElementById('cpOldPin').value = '';
+                        document.getElementById('cpNewPin').value = '';
+                        document.getElementById('cpConfirmPin').value = '';
+                    }, 2000);
+                } else {
+                    errorEl.innerText = "ข้อมูลไม่ถูกต้อง (ชื่อหรือรหัสเดิมผิด)";
+                    errorEl.style.display = 'block';
+                }
+            } catch (err) {
+                errorEl.innerText = "ข้อผิดพลาดในการเชื่อมต่อ Google Sheets";
+                errorEl.style.display = 'block';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerText = "ยืนยันการเปลี่ยน PIN";
+            }
+        }
+    </script>
+
+    <script>
+        // PWA Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('Service Worker registered'))
+                    .catch(err => console.log('Service Worker failed', err));
+            });
+        }
+    </script>
+
+</body>
+
+</html>

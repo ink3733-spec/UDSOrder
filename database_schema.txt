@@ -1,0 +1,72 @@
+// UDS Order - Firebase Realtime Database Structure
+// Last Updated: 2026-01-31
+
+{
+  // 1. Products (เมนูเครื่องดื่ม)
+  "products": {
+    "product_id": {
+      "name": "ชื่อเมนู",
+      "price": 60,
+      "category": "หมวดหมู่ (เช่น Coffee, Tea)",
+      "img": "URL รูปภาพ",
+      "description": "คำอธิบายเมนู"
+    }
+  },
+
+  // 2. Categories (หมวดหมู่สินค้า)
+  "categories": [
+    "Coffee",
+    "Tea",
+    "Matcha",
+    "Cocoa",
+    "Soda",
+    "Bakery"
+  ],
+
+  // 3. Toppings (ท็อปปิ้งเสริม)
+  "toppings": {
+    "topping_id": {
+      "name": "ไข่มุก",
+      "price": 10
+    }
+  },
+
+  // 4. Orders (รายการสั่งซื้อ)
+  "orders": {
+    "order_id": {
+      "customerId": "ID ลูกค้า",
+      "customerName": "ชื่อลูกค้า",
+      "customerAvatar": "URL รูปโปรไฟล์",
+      "items": [
+        {
+          "id": "product_id",
+          "name": "ชื่อเมนู",
+          "finalPrice": 75,
+          "options": {
+            "type": "ร้อน/เย็น/ปั่น",
+            "sweet": "ระดับความหวาน",
+            "toppings": ["ไข่มุก"],
+            "note": "โน้ตพิเศษ"
+          }
+        }
+      ],
+      "total": 75,
+      "status": "waiting", // waiting, cooking, done, rejected
+      "paymentSlip": "Base64 Image",
+      "rejectNote": "เหตุผลที่ปฏิเสธ (ถ้ามี)",
+      "notified": false, // แจ้งเตือนลูกค้าแล้วหรือยัง
+      "timestamp": 1706716800000
+    }
+  },
+
+  // 5. Users (ระบบสมาชิกและแอดมิน)
+  "users": {
+    "user_uid": {
+      "uid": "user_uid",
+      "pin": "1234",
+      "name": "ชื่อผู้ใช้",
+      "role": "admin", // admin หรือ customer
+      "avatar": "URL รูปโปรไฟล์"
+    }
+  }
+}
